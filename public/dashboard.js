@@ -11,7 +11,7 @@ const state = { athletes: [], selected: new Map(), period: 'week', month: today(
 // ---------- เก็บตัวเลือกล่าสุดไว้ในเครื่อง ----------
 const PREF = demo ? 'rt-demo' : 'rt-prefs';
 const loadPrefs = () => { try { return JSON.parse(localStorage.getItem(PREF)) ?? {}; } catch { return {}; } };
-const savePrefs = () => { try { localStorage.setItem(PREF, JSON.stringify({ ids: [...state.selected.keys()], period: state.period })); } catch { /* โหมดส่วนตัว */ } };
+const savePrefs = () => { try { localStorage.setItem(PREF, JSON.stringify({ ids: [...state.selected.keys()], seen: state.athletes.map((a) => a.id), period: state.period })); } catch { /* โหมดส่วนตัว */ } };
 
 // ---------- ข้อมูล ----------
 class NeedLogin extends Error {}
@@ -193,7 +193,9 @@ async function start() {
   }
   const prefs = loadPrefs();
   if (['week', 'month', 'calendar'].includes(prefs.period)) state.period = prefs.period;
-  const known = (prefs.ids ?? []).filter((id) => state.athletes.some((a) => a.id === id));
+  // คนที่เคยเลือกไว้ รวมกับคนที่เพิ่งเข้ามาใหม่
+  const seen = prefs.seen ?? prefs.ids ?? [];
+  const known = state.athletes.map((a) => a.id).filter((id) => prefs.ids?.includes(id) || !seen.includes(id));
   (known.length ? known : state.athletes.map((a) => a.id)).forEach(select);
   await reload();
 }

@@ -42,7 +42,8 @@ export function authorizeUrl(origin, state) {
     client_id: env('STRAVA_CLIENT_ID'),
     redirect_uri: `${origin}/api/callback`,
     response_type: 'code',
-    approval_prompt: 'auto',
+    // ให้ Strava ถามทุกครั้ง ไม่งั้นจะอนุญาตด้วยบัญชีที่ค้างอยู่ในเบราว์เซอร์ทันที
+    approval_prompt: 'force',
     scope: 'read,activity:read',
     state,
   });

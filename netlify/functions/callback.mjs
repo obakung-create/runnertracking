@@ -33,7 +33,7 @@ export default handle(async (req) => {
     joinedAt: existing?.joinedAt ?? Date.now(), consentAt: Date.now(),
     ...tokens,
   });
-  return back('ok');
+  return back(existing?.refreshToken ? 'updated' : 'ok');
 });
 
 export const config = { path: '/api/callback', method: 'GET' };

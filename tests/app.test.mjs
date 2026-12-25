@@ -47,6 +47,16 @@ test('ลงทะเบียนด้วยลิงก์สั้นได�
   assert.doesNotMatch(text, /token|"r1"|"a1"/i);
 });
 
+test('ลงทะเบียนบัญชีเดิมซ้ำ: อัปเดตแทนการเพิ่มคน และ Strava ต้องถามทุกครั้ง', async () => {
+  mockStrava();
+  await join();
+  assert.equal(await join(), '/?result=updated');
+  assert.equal(store.m.size, 1);
+  assert.equal(await join({ code: 999 }), '/?result=mismatch');
+  const res = await connect(post('/api/connect', { link: SHORT, nickname: 'ฮุย', consent: true }));
+  assert.match((await res.json()).url, /approval_prompt=force/);
+});
+
 test('บัญชีที่อนุญาตไม่ตรงกับลิงก์: ไม่บันทึกและถอนสิทธิ์', async () => {
   const s = mockStrava();
   assert.equal(await join({ code: 999 }), '/?result=mismatch');
