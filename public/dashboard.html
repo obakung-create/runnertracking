@@ -47,12 +47,16 @@
     <div class="seg" role="group" aria-label="ช่วงเวลา">
       <button type="button" data-period="week">1 สัปดาห์</button>
       <button type="button" data-period="month">1 เดือน</button>
+      <button type="button" data-period="m3">3 เดือน</button>
+      <button type="button" data-period="m6">6 เดือน</button>
+      <button type="button" data-period="m12">12 เดือน</button>
       <button type="button" data-period="calendar">เดือนปฏิทิน</button>
+      <button type="button" data-period="year">ปีปฏิทิน</button>
     </div>
-    <div id="month-pick" class="month" hidden>
-      <button type="button" id="prev" aria-label="เดือนก่อนหน้า">‹</button>
-      <select id="month" aria-label="เลือกเดือน"></select>
-      <button type="button" id="next" aria-label="เดือนถัดไป">›</button>
+    <div id="pick" class="month" hidden>
+      <button type="button" id="prev" aria-label="ก่อนหน้า">‹</button>
+      <select id="pick-value"></select>
+      <button type="button" id="next" aria-label="ถัดไป">›</button>
     </div>
     <div id="chips" class="chips" role="group" aria-label="เลือกนักวิ่ง"></div>
   </section>

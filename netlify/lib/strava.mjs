@@ -120,29 +120,6 @@ const toRun = (a) => ({
   type: a.sport_type ?? a.type,
 });
 
-/** การวิ่งทั้งเดือน month = "YYYY-MM" ตามเวลาท้องถิ่นของกิจกรรม */
-async function monthRuns(id, month, fresh) {
-  const now = Date.now();
-  const [y, m] = month.split('-').map(Number);
-  const start = Date.UTC(y, m - 1, 1);
-  const end = Date.UTC(y, m, 1);
-  const cached = await getCache(id, month);
-  const maxAge = fresh ? MIN : end < now - 2 * 86400_000 ? 6 * 60 * MIN : 10 * MIN;
-  if (cached && now - cached.fetchedAt < maxAge) return cached.runs;
-
-  // เผื่อขอบละ 1 วันสำหรับทุกเขตเวลา แล้วคัดด้วยวันที่ท้องถิ่น
-  const after = start / 1000 - 86400;
-  const before = end / 1000 + 86400;
-  const runs = [];
-  for (let page = 1; page <= 5; page++) {
-    const list = await apiGet(id, `/athlete/activities?after=${after}&before=${before}&per_page=200&page=${page}`);
-    runs.push(...list.filter((a) => RUN_TYPES.has(a.sport_type ?? a.type) && a.start_date_local.startsWith(month)).map(toRun));
-    if (list.length < 200) break;
-  }
-  await saveCache(id, month, { fetchedAt: now, runs });
-  return runs;
-}
-
 export function monthsBetween(from, to) {
   const out = [];
   let [y, m] = from.split('-').map(Number);
@@ -154,11 +131,37 @@ export function monthsBetween(from, to) {
   }
 }
 
+const monthStart = (month, add = 0) => { const [y, m] = month.split('-').map(Number); return Date.UTC(y, m - 1 + add, 1); };
+
+/** ดึงหลายเดือนติดกันในครั้งเดียว แล้วแยกเก็บเป็นรายเดือน (ตามเวลาท้องถิ่นของกิจกรรม) */
+async function fetchMonths(id, months) {
+  // เผื่อขอบละ 1 วันสำหรับทุกเขตเวลา แล้วคัดด้วยวันที่ท้องถิ่น
+  const after = monthStart(months[0]) / 1000 - 86400;
+  const before = monthStart(months.at(-1), 1) / 1000 + 86400;
+  const byMonth = Object.fromEntries(months.map((m) => [m, []]));
+  for (let page = 1; page <= 15; page++) {
+    const list = await apiGet(id, `/athlete/activities?after=${after}&before=${before}&per_page=200&page=${page}`);
+    for (const a of list) {
+      if (RUN_TYPES.has(a.sport_type ?? a.type)) byMonth[a.start_date_local.slice(0, 7)]?.push(toRun(a));
+    }
+    if (list.length < 200) break;
+  }
+  const fetchedAt = Date.now();
+  await Promise.all(months.map((m) => saveCache(id, m, { fetchedAt, runs: byMonth[m] })));
+  return byMonth;
+}
+
 export async function runsBetween(id, from, to, fresh = false) {
-  const runs = [];
-  // ทีละเดือน เพื่อไม่ให้ต่ออายุ token ซ้อนกัน
-  for (const month of monthsBetween(from, to)) runs.push(...await monthRuns(id, month, fresh));
-  return runs
+  const now = Date.now();
+  // เดือนที่ยังมาไม่ถึงไม่ต้องถาม Strava
+  const months = monthsBetween(from, to).filter((m) => monthStart(m) < now + 86400_000);
+  const maxAge = (m) => (fresh ? MIN : monthStart(m, 1) < now - 2 * 86400_000 ? 6 * 60 * MIN : 10 * MIN);
+  const cached = await Promise.all(months.map((m) => getCache(id, m)));
+  const byMonth = {};
+  const stale = [];
+  months.forEach((m, i) => { if (cached[i] && now - cached[i].fetchedAt < maxAge(m)) byMonth[m] = cached[i].runs; else stale.push(m); });
+  if (stale.length) Object.assign(byMonth, await fetchMonths(id, monthsBetween(stale[0], stale.at(-1))));
+  return Object.values(byMonth).flat()
     .filter((r) => r.start.slice(0, 10) >= from && r.start.slice(0, 10) <= to)
     .sort((a, b) => b.start.localeCompare(a.start));
 }

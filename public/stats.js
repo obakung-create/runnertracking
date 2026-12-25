@@ -4,9 +4,19 @@ export const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.g
 export const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 export const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
 
-export function rangeOf(period, month, today) {
+const LONG = { m3: 3, m6: 6, m12: 12 };
+export const PERIODS = ['week', 'month', ...Object.keys(LONG), 'calendar', 'year'];
+/** วันเดียวกันเมื่อ n เดือนก่อน ถ้าเดือนนั้นสั้นกว่าใช้วันสุดท้าย */
+function monthsBack(s, n) {
+  const [y, m, d] = s.split('-').map(Number);
+  return iso(new Date(y, m - 1 - n, Math.min(d, new Date(y, m - n, 0).getDate())));
+}
+
+export function rangeOf(period, month, today, year) {
   if (period === 'week') return { from: addDays(today, -6), to: today };
   if (period === 'month') return { from: addDays(today, -29), to: today };
+  if (LONG[period]) return { from: addDays(monthsBack(today, LONG[period]), 1), to: today };
+  if (period === 'year') return { from: `${year}-01-01`, to: `${year}-12-31` };
   const [y, m] = month.split('-').map(Number);
   return { from: `${month}-01`, to: iso(new Date(y, m, 0)) };
 }
@@ -47,6 +57,18 @@ export function summarize(runs) {
   };
 }
 
+/** ช่องเวลาของกราฟแนวโน้ม: ช่วงสั้นรายวัน เกินเดือนรายสัปดาห์ (เริ่มวันจันทร์) เกินครึ่งปีรายเดือน */
+export function buckets(days, today) {
+  const unit = days.length <= 31 ? 'day' : days.length <= 190 ? 'week' : 'month';
+  const keyOf = (d) => (unit === 'day' ? d : unit === 'month' ? d.slice(0, 7) : addDays(d, -((parse(d).getDay() + 6) % 7)));
+  return { unit, keyOf, keys: [...new Set(days.filter((d) => d <= today).map(keyOf))] };
+}
+export function reTrend(runs, { keys, keyOf }) {
+  const groups = {};
+  for (const r of runs) (groups[keyOf(r.start.slice(0, 10))] ??= []).push(r);
+  return keys.map((k) => (groups[k] ? summarize(groups[k]).re : null));
+}
+
 /** ระยะสะสมรายวัน (กม.) หยุดที่วันนี้ */
 export function cumulative(runs, days, today) {
   const byDay = {};
@@ -70,6 +92,7 @@ const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.'
 const WEEKDAYS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
 export const shortDate = (s) => { const d = parse(s); return `${d.getDate()} ${MONTHS[d.getMonth()]}`; };
 export const longDate = (s) => `${WEEKDAYS[parse(s).getDay()]} ${shortDate(s)}`;
+export const monthShort = (s) => MONTHS[Number(s.slice(5, 7)) - 1];
 export const monthName = (s) => { const [y, m] = s.split('-').map(Number); return `${MONTHS[m - 1]} ${y + 543}`; };
 
 /** ขีดแกนที่เป็นเลขกลม */

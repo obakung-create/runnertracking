@@ -8,7 +8,7 @@ import callback from '../netlify/functions/callback.mjs';
 import login from '../netlify/functions/login.mjs';
 import athletes from '../netlify/functions/athletes.mjs';
 import runs from '../netlify/functions/runs.mjs';
-import { summarize, cumulative, efficiency, rangeOf, daysOf, pace, duration, ticks } from '../public/stats.js';
+import { summarize, cumulative, efficiency, buckets, reTrend, rangeOf, daysOf, pace, duration, ticks } from '../public/stats.js';
 
 const O = 'https://app.test';
 const ID = 46881943;
@@ -102,6 +102,17 @@ test('คัดเฉพาะการวิ่งตามวันที่�
   assert.equal(s.calls.length, n);
 });
 
+test('ช่วงทั้งปีดึงรวบในครั้งเดียว และใช้ข้อมูลรายเดือนที่เก็บไว้ต่อได้', async () => {
+  const s = mockStrava({ activities: [act(1, '2025-01-01'), act(2, '2025-06-15'), act(3, '2025-12-31'), act(4, '2026-01-01')] });
+  await join();
+  const n = s.calls.length;
+  assert.deepEqual((await load('2025-01-01', '2025-12-31')).runs.map((x) => x.id), ['3', '2', '1']);
+  assert.equal(s.calls.length, n + 1);
+  assert.equal((await load('2025-06-01', '2025-06-30')).runs.length, 1);
+  assert.equal(s.calls.length, n + 1);
+  assert.equal((await runs(get(`/api/runs?ids=${ID}&from=2024-01-01&to=2025-12-31`, await session()))).status, 400);
+});
+
 test('ต่ออายุ token เมื่อหมด และเก็บตัวใหม่', async () => {
   mockStrava({ ttl: -10 });
   await join();
@@ -153,6 +164,14 @@ test('การคำนวณสรุป', () => {
   assert.deepEqual(rangeOf('week', '', '2026-12-25'), { from: '2026-12-19', to: '2026-12-25' });
   assert.deepEqual(rangeOf('month', '', '2026-12-25'), { from: '2026-11-26', to: '2026-12-25' });
   assert.deepEqual(rangeOf('calendar', '2028-02', ''), { from: '2028-02-01', to: '2028-02-29' });
+  assert.deepEqual(rangeOf('m3', '', '2026-05-31'), { from: '2026-03-01', to: '2026-05-31' });
+  assert.deepEqual(rangeOf('m12', '', '2026-12-26'), { from: '2025-12-27', to: '2026-12-26' });
+  assert.deepEqual(rangeOf('year', '', '', '2025'), { from: '2025-01-01', to: '2025-12-31' });
+  const wk = buckets(daysOf({ from: '2026-10-01', to: '2026-12-26' }), '2026-12-26');
+  assert.equal(wk.unit, 'week');
+  assert.equal(wk.keys[0], '2026-09-28');
+  assert.equal(reTrend(list, wk).filter((v) => v != null).length, 1);
+  assert.deepEqual(buckets(daysOf(rangeOf('year', '', '', '2026')), '2026-03-05').keys, ['2026-01', '2026-02', '2026-03']);
   assert.equal(duration(3725), '1:02:05');
   assert.equal(pace(359.7), '6:00');
   assert.deepEqual(ticks(0, 95), [0, 50, 100]);

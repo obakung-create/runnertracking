@@ -1,12 +1,12 @@
-import { iso, rangeOf, daysOf, summarize, efficiency, cumulative, km, pace, duration, shortDate, longDate, monthName } from './stats.js';
-import { h, swatch, cumulativeChart, barRows, rangeRows } from './charts.js';
+import { iso, rangeOf, PERIODS, daysOf, summarize, efficiency, cumulative, buckets, reTrend, km, pace, duration, shortDate, longDate, monthName, parse } from './stats.js';
+import { h, swatch, lineChart, barRows, rangeRows } from './charts.js';
 import { demoAthletes, demoRuns } from './demo.js';
 
 const $ = (id) => document.getElementById(id);
 const demo = new URLSearchParams(location.search).has('demo');
 const MAX = 8;
 const today = () => iso(new Date());
-const state = { athletes: [], selected: new Map(), period: 'week', month: today().slice(0, 7), results: [] };
+const state = { athletes: [], selected: new Map(), period: 'week', month: today().slice(0, 7), year: today().slice(0, 4), results: [] };
 
 // ---------- เก็บตัวเลือกล่าสุดไว้ในเครื่อง ----------
 const PREF = demo ? 'rt-demo' : 'rt-prefs';
@@ -44,14 +44,27 @@ function toggle(id) {
   reload();
 }
 
+const PICKS = {
+  calendar: { key: 'month', label: 'เลือกเดือน', name: monthName, values: Array.from({ length: 24 }, (_, i) => { const d = new Date(); return iso(new Date(d.getFullYear(), d.getMonth() - i, 1)).slice(0, 7); }) },
+  year: { key: 'year', label: 'เลือกปี', name: (y) => `ปี ${Number(y) + 543}`, values: Array.from({ length: 6 }, (_, i) => String(new Date().getFullYear() - i)) },
+};
+const currentRange = () => rangeOf(state.period, state.month, today(), state.year);
+
 function renderFilters() {
   document.querySelectorAll('[data-period]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.period === state.period)));
-  $('month-pick').hidden = state.period !== 'calendar';
-  $('month').value = state.month;
-  $('next').disabled = state.month === $('month').options[0].value;
-  $('prev').disabled = state.month === [...$('month').options].at(-1).value;
-  const { from, to } = rangeOf(state.period, state.month, today());
-  $('range').textContent = state.period === 'calendar' ? monthName(state.month) : `${shortDate(from)} – ${shortDate(to)}`;
+  const pick = PICKS[state.period];
+  $('pick').hidden = !pick;
+  if (pick) {
+    const select = $('pick-value');
+    select.setAttribute('aria-label', pick.label);
+    select.replaceChildren(...pick.values.map((v) => h('option', { value: v }, pick.name(v))));
+    select.value = state[pick.key];
+    $('next').disabled = select.selectedIndex === 0;
+    $('prev').disabled = select.selectedIndex === select.options.length - 1;
+  }
+  const { from, to } = currentRange();
+  const withYear = (d) => (state.period.startsWith('m') && state.period !== 'month' ? `${parse(d).getDate()} ${monthName(d.slice(0, 7))}` : shortDate(d));
+  $('range').textContent = pick ? pick.name(state[pick.key]) : `${withYear(from)} – ${withYear(to)}`;
 
   const focused = document.activeElement?.dataset?.chip;
   const everyone = state.athletes.slice(0, MAX).every((a) => state.selected.has(a.id));
@@ -70,7 +83,7 @@ async function reload(fresh = false) {
   savePrefs();
   renderFilters();
   const mine = ++ticket;
-  const range = rangeOf(state.period, state.month, today());
+  const range = currentRange();
   const ids = [...state.selected.keys()];
   if (!ids.length) {
     state.results = [];
@@ -106,9 +119,13 @@ function render(range) {
   }));
   const ok = people.filter((p) => !p.error);
   const ranked = [...ok].sort((a, b) => b.distance - a.distance);
+  const withRe = ranked.filter((p) => p.re);
   const errors = people.filter((p) => p.error);
   const days = daysOf(range);
   const plotHost = h('div', {});
+  const reHost = h('div', {});
+  const trend = buckets(days, today());
+  const legend = (list) => many && h('div', { class: 'legend' }, list.map((p) => h('span', {}, swatch(p.slot), p.name)));
   const many = people.length > 1;
 
   const summary = many
@@ -126,7 +143,8 @@ function render(range) {
     ...errors.map((p) => h('p', { class: 'notice bad' }, `${p.name}: ${p.error}`)),
     summary,
     ok.length && panel('ระยะสะสมรายวัน (กม.)', null,
-      many && h('div', { class: 'legend' }, ranked.map((p) => h('span', {}, swatch(p.slot), p.name))), plotHost),
+      legend(ranked), plotHost),
+    withRe.length && panel('แนวโน้ม RE', `${{ day: 'รายวัน', week: 'เฉลี่ยรายสัปดาห์', month: 'เฉลี่ยรายเดือน' }[trend.unit]} เส้นขึ้นแปลว่าวิ่งได้เร็วขึ้นที่ HR เท่าเดิม`, legend(withRe), reHost),
     ok.length && h('div', { class: 'pair' },
       panel('ระยะสะสมรวม (กม.)', null, barRows(ranked.map((p) => ({ name: p.name, slot: p.slot, value: p.distance, label: km(p.distance) })))),
       panel('HR เฉลี่ย (bpm)', 'จุดคือค่าเฉลี่ย แถบคือครั้งที่ต่ำสุดถึงสูงสุด', rangeRows(ranked.map((p) => ({ name: p.name, slot: p.slot, avg: p.hr, min: p.hrMin, max: p.hrMax })), { unit: 'bpm' })),
@@ -136,7 +154,12 @@ function render(range) {
   ].filter(Boolean));
 
   const series = ranked.map((p) => ({ name: p.name, slot: p.slot, values: cumulative(p.runs, days, today()) }));
-  redraw = () => { if (ok.length) plotHost.replaceChildren(cumulativeChart(series, days, plotHost.clientWidth)); };
+  const reSeries = withRe.map((p) => ({ name: p.name, slot: p.slot, values: reTrend(p.runs, trend) }));
+  const bucketTitle = { day: longDate, week: (k) => `สัปดาห์ ${shortDate(k)}`, month: monthName }[trend.unit];
+  redraw = () => {
+    if (ok.length) plotHost.replaceChildren(lineChart(series, { keys: days, width: plotHost.clientWidth, label: 'ระยะสะสม', title: longDate, format: (v) => `${v.toFixed(1)} กม.`, zero: true }));
+    if (withRe.length) reHost.replaceChildren(lineChart(reSeries, { keys: trend.keys, width: reHost.clientWidth, label: 'แนวโน้ม RE', title: bucketTitle, format: (v) => v.toFixed(2), dots: true }));
+  };
   redraw();
 }
 let redraw = () => {};
@@ -146,9 +169,7 @@ addEventListener('resize', () => { if (innerWidth !== lastWidth) { lastWidth = i
 function runList(people, many) {
   const runs = people.flatMap((p) => p.runs.map((r) => ({ ...r, who: p }))).sort((a, b) => b.start.localeCompare(a.start));
   if (!runs.length) return panel('การวิ่งแต่ละครั้ง', null, h('p', { class: 'empty' }, 'ไม่มีการวิ่งในช่วงนี้'));
-  return panel(`การวิ่งแต่ละครั้ง (${runs.length})`, null, h('table', { class: 'runs' },
-    h('thead', {}, h('tr', {}, ['วันที่', many && 'นักวิ่ง', 'กิจกรรม', 'ระยะ (กม.)', 'เวลา', 'Pace (/กม.)', 'HR', 'RE'].filter(Boolean).map((t) => h('th', { scope: 'col' }, t)))),
-    h('tbody', {}, runs.map((r) => h('tr', {},
+  const row = (r) => h('tr', {},
       h('td', { class: 'date' }, longDate(r.start.slice(0, 10)), h('small', {}, ` ${r.start.slice(11)}`)),
       many && h('td', { class: 'who' }, swatch(r.who.slot), r.who.name),
       h('td', { class: 'act' }, r.name, !demo && h('a', { href: `https://www.strava.com/activities/${r.id}`, target: '_blank', rel: 'noopener' }, 'View on Strava')),
@@ -156,7 +177,20 @@ function runList(people, many) {
       h('td', { 'data-l': 'เวลา' }, duration(r.time)),
       h('td', { 'data-l': '/กม.' }, pace(r.time / (r.distance / 1000))),
       h('td', { 'data-l': 'HR' }, r.hr ? String(r.hr) : '–'),
-      h('td', { 'data-l': 'RE' }, efficiency(r)?.toFixed(2) ?? '–'))))));
+      h('td', { 'data-l': 'RE' }, efficiency(r)?.toFixed(2) ?? '–'));
+  const PAGE = 50;
+  const body = h('tbody', {});
+  const more = h('button', { type: 'button', class: 'more', onclick: () => add() });
+  const add = () => {
+    body.append(...runs.slice(body.children.length, body.children.length + PAGE).map(row));
+    const left = runs.length - body.children.length;
+    more.hidden = !left;
+    more.textContent = `แสดงเพิ่ม (เหลือ ${left})`;
+  };
+  add();
+  return panel(`การวิ่งแต่ละครั้ง (${runs.length})`, null, h('table', { class: 'runs' },
+    h('thead', {}, h('tr', {}, ['วันที่', many && 'นักวิ่ง', 'กิจกรรม', 'ระยะ (กม.)', 'เวลา', 'Pace (/กม.)', 'HR', 'RE'].filter(Boolean).map((t) => h('th', { scope: 'col' }, t)))),
+    body), more);
 }
 
 function askRemove(p) {
@@ -194,7 +228,7 @@ async function start() {
     return;
   }
   const prefs = loadPrefs();
-  if (['week', 'month', 'calendar'].includes(prefs.period)) state.period = prefs.period;
+  if (PERIODS.includes(prefs.period)) state.period = prefs.period;
   // คนที่เคยเลือกไว้ รวมกับคนที่เพิ่งเข้ามาใหม่
   const seen = prefs.seen ?? prefs.ids ?? [];
   const known = state.athletes.map((a) => a.id).filter((id) => prefs.ids?.includes(id) || !seen.includes(id));
@@ -202,14 +236,10 @@ async function start() {
   await reload();
 }
 
-for (let i = 0, d = new Date(); i < 24; i++) {
-  const m = iso(new Date(d.getFullYear(), d.getMonth() - i, 1)).slice(0, 7);
-  $('month').append(h('option', { value: m }, monthName(m)));
-}
-const shift = (n) => { $('month').selectedIndex += n; state.month = $('month').value; reload(); };
+const shift = (n) => { $('pick-value').selectedIndex += n; state[PICKS[state.period].key] = $('pick-value').value; reload(); };
 $('prev').addEventListener('click', () => shift(1));
 $('next').addEventListener('click', () => shift(-1));
-$('month').addEventListener('change', () => shift(0));
+$('pick-value').addEventListener('change', () => shift(0));
 document.querySelectorAll('[data-period]').forEach((b) => b.addEventListener('click', () => { state.period = b.dataset.period; reload(); }));
 $('refresh').addEventListener('click', () => reload(true));
 $('login-form').addEventListener('submit', async (e) => {
