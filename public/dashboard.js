@@ -127,7 +127,7 @@ function render(range) {
     summary,
     ok.length && panel('ระยะสะสมรายวัน (กม.)', null,
       many && h('div', { class: 'legend' }, ranked.map((p) => h('span', {}, swatch(p.slot), p.name))), plotHost),
-    many && h('div', { class: 'pair' },
+    ok.length && h('div', { class: 'pair' },
       panel('ระยะสะสมรวม (กม.)', null, barRows(ranked.map((p) => ({ name: p.name, slot: p.slot, value: p.distance, label: km(p.distance) })))),
       panel('HR เฉลี่ย (bpm)', 'จุดคือค่าเฉลี่ย แถบคือครั้งที่ต่ำสุดถึงสูงสุด', hrRows(ranked))),
     ok.length && runList(ok, many),
