@@ -1,5 +1,5 @@
-import { iso, rangeOf, daysOf, summarize, cumulative, km, pace, duration, shortDate, longDate, monthName } from './stats.js';
-import { h, swatch, cumulativeChart, barRows, hrRows } from './charts.js';
+import { iso, rangeOf, daysOf, summarize, efficiency, cumulative, km, pace, duration, shortDate, longDate, monthName } from './stats.js';
+import { h, swatch, cumulativeChart, barRows, rangeRows } from './charts.js';
 import { demoAthletes, demoRuns } from './demo.js';
 
 const $ = (id) => document.getElementById(id);
@@ -113,14 +113,14 @@ function render(range) {
 
   const summary = many
     ? panel('เปรียบเทียบ', 'กดที่ชื่อเพื่อดูคนเดียว', h('div', { class: 'scroll' }, h('table', {},
-        h('thead', {}, h('tr', {}, ['นักวิ่ง', 'ระยะสะสม (กม.)', 'Pace เฉลี่ย (/กม.)', 'HR เฉลี่ย', 'จำนวนครั้ง', 'เวลา'].map((t) => h('th', { scope: 'col' }, t)))),
+        h('thead', {}, h('tr', {}, ['นักวิ่ง', 'ระยะสะสม (กม.)', 'Pace เฉลี่ย (/กม.)', 'HR เฉลี่ย', 'RE', 'จำนวนครั้ง', 'เวลา'].map((t) => h('th', { scope: 'col' }, t)))),
         h('tbody', {}, ranked.map((p) => h('tr', {},
           h('th', { scope: 'row' }, h('button', { type: 'button', class: 'link name', onclick: () => only(p.id) }, swatch(p.slot), p.name)),
           h('td', { class: 'strong' }, km(p.distance)), h('td', {}, pace(p.pace)), h('td', {}, p.hr ? String(Math.round(p.hr)) : '–'),
-          h('td', {}, String(p.count)), h('td', {}, duration(p.time))))))))
+          h('td', {}, p.re ? p.re.toFixed(2) : '–'), h('td', {}, String(p.count)), h('td', {}, duration(p.time))))))))
     : ok[0] && h('dl', { class: 'stats panel' },
         stat('ระยะสะสม', km(ok[0].distance), 'กม.'), stat('จำนวน', String(ok[0].count), 'ครั้ง'), stat('เวลา', duration(ok[0].time)),
-        stat('Pace เฉลี่ย', pace(ok[0].pace), '/กม.'), stat('HR เฉลี่ย', ok[0].hr ? String(Math.round(ok[0].hr)) : '–', ok[0].hr && 'bpm'));
+        stat('Pace เฉลี่ย', pace(ok[0].pace), '/กม.'), stat('HR เฉลี่ย', ok[0].hr ? String(Math.round(ok[0].hr)) : '–', ok[0].hr && 'bpm'), stat('RE', ok[0].re ? ok[0].re.toFixed(2) : '–'));
 
   $('content').replaceChildren(...[
     ...errors.map((p) => h('p', { class: 'notice bad' }, `${p.name}: ${p.error}`)),
@@ -129,7 +129,8 @@ function render(range) {
       many && h('div', { class: 'legend' }, ranked.map((p) => h('span', {}, swatch(p.slot), p.name))), plotHost),
     ok.length && h('div', { class: 'pair' },
       panel('ระยะสะสมรวม (กม.)', null, barRows(ranked.map((p) => ({ name: p.name, slot: p.slot, value: p.distance, label: km(p.distance) })))),
-      panel('HR เฉลี่ย (bpm)', 'จุดคือค่าเฉลี่ย แถบคือครั้งที่ต่ำสุดถึงสูงสุด', hrRows(ranked))),
+      panel('HR เฉลี่ย (bpm)', 'จุดคือค่าเฉลี่ย แถบคือครั้งที่ต่ำสุดถึงสูงสุด', rangeRows(ranked.map((p) => ({ name: p.name, slot: p.slot, avg: p.hr, min: p.hrMin, max: p.hrMax })), { unit: 'bpm' })),
+      panel('RE ประสิทธิภาพการวิ่ง', 'ความเร็ว (m/s) ÷ HR × 1000 ยิ่งสูงยิ่งดี', rangeRows([...ranked].sort((a, b) => (b.re ?? 0) - (a.re ?? 0)).map((p) => ({ name: p.name, slot: p.slot, avg: p.re, min: p.reMin, max: p.reMax })), { unit: 'RE', digits: 2, pad: 0.5 }))),
     ok.length && runList(ok, many),
     !demo && !many && people[0] && h('p', { class: 'hint end' }, h('button', { type: 'button', class: 'link danger', onclick: () => askRemove(people[0]) }, `ลบ ${people[0].name} ออกจากระบบ`)),
   ].filter(Boolean));
@@ -146,7 +147,7 @@ function runList(people, many) {
   const runs = people.flatMap((p) => p.runs.map((r) => ({ ...r, who: p }))).sort((a, b) => b.start.localeCompare(a.start));
   if (!runs.length) return panel('การวิ่งแต่ละครั้ง', null, h('p', { class: 'empty' }, 'ไม่มีการวิ่งในช่วงนี้'));
   return panel(`การวิ่งแต่ละครั้ง (${runs.length})`, null, h('table', { class: 'runs' },
-    h('thead', {}, h('tr', {}, ['วันที่', many && 'นักวิ่ง', 'กิจกรรม', 'ระยะ (กม.)', 'เวลา', 'Pace (/กม.)', 'HR'].filter(Boolean).map((t) => h('th', { scope: 'col' }, t)))),
+    h('thead', {}, h('tr', {}, ['วันที่', many && 'นักวิ่ง', 'กิจกรรม', 'ระยะ (กม.)', 'เวลา', 'Pace (/กม.)', 'HR', 'RE'].filter(Boolean).map((t) => h('th', { scope: 'col' }, t)))),
     h('tbody', {}, runs.map((r) => h('tr', {},
       h('td', { class: 'date' }, longDate(r.start.slice(0, 10)), h('small', {}, ` ${r.start.slice(11)}`)),
       many && h('td', { class: 'who' }, swatch(r.who.slot), r.who.name),
@@ -154,7 +155,8 @@ function runList(people, many) {
       h('td', { class: 'strong', 'data-l': 'กม.' }, km(r.distance, 2)),
       h('td', { 'data-l': 'เวลา' }, duration(r.time)),
       h('td', { 'data-l': '/กม.' }, pace(r.time / (r.distance / 1000))),
-      h('td', { 'data-l': 'HR' }, r.hr ? String(r.hr) : '–'))))));
+      h('td', { 'data-l': 'HR' }, r.hr ? String(r.hr) : '–'),
+      h('td', { 'data-l': 'RE' }, efficiency(r)?.toFixed(2) ?? '–'))))));
 }
 
 function askRemove(p) {

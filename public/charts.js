@@ -89,19 +89,20 @@ export function barRows(rows) {
     h('span', { class: 'row-value' }, r.label))));
 }
 
-/** HR: เส้นคือช่วงต่ำสุด–สูงสุดของแต่ละครั้ง จุดคือค่าเฉลี่ย */
-export function hrRows(rows) {
-  const has = rows.filter((r) => r.hr);
+/** แถบคือช่วงต่ำสุด–สูงสุดของแต่ละครั้ง จุดคือค่าเฉลี่ย; row: { name, slot, avg, min, max } */
+export function rangeRows(rows, { unit, digits = 0, pad = 3 }) {
+  const has = rows.filter((r) => r.avg);
   if (!has.length) return h('p', { class: 'empty' }, 'ไม่มีข้อมูล HR ในช่วงนี้');
-  const t = ticks(Math.min(...has.map((r) => r.hrMin)) - 3, Math.max(...has.map((r) => r.hrMax)) + 3, 4);
+  const t = ticks(Math.max(0, Math.min(...has.map((r) => r.min)) - pad), Math.max(...has.map((r) => r.max)) + pad, 4);
   const pos = (v) => ((v - t[0]) / (t.at(-1) - t[0])) * 100;
-  return h('div', { class: 'rows hr' },
-    rows.map((r) => h('div', { class: 'row', title: r.hr ? `${r.name}: เฉลี่ย ${Math.round(r.hr)} ช่วง ${r.hrMin}–${r.hrMax} bpm` : null },
+  const f = (v) => v.toFixed(digits);
+  return h('div', { class: 'rows' },
+    rows.map((r) => h('div', { class: 'row', title: r.avg ? `${r.name}: เฉลี่ย ${f(r.avg)} ช่วง ${f(r.min)}–${f(r.max)} ${unit}` : null },
       h('span', { class: 'row-name' }, r.name),
       h('span', { class: 'scale' }, t.map((v) => h('i', { style: `left:${pos(v)}%` })),
-        r.hr && [h('span', { class: 'hr-range', style: `left:${pos(r.hrMin)}%;width:${pos(r.hrMax) - pos(r.hrMin)}%;background:var(--series-${r.slot})` }),
-          h('span', { class: 'hr-dot', style: `left:${pos(r.hr)}%;background:var(--series-${r.slot})` })]),
-      h('span', { class: 'row-value' }, r.hr ? `${Math.round(r.hr)}` : 'ไม่มี'))),
+        r.avg && [h('span', { class: 'hr-range', style: `left:${pos(r.min)}%;width:${pos(r.max) - pos(r.min)}%;background:var(--series-${r.slot})` }),
+          h('span', { class: 'hr-dot', style: `left:${pos(r.avg)}%;background:var(--series-${r.slot})` })]),
+      h('span', { class: 'row-value' }, r.avg ? f(r.avg) : 'ไม่มี'))),
     h('div', { class: 'row scale-row', 'aria-hidden': 'true' }, h('span', { class: 'row-name' }),
-      h('span', { class: 'scale' }, t.map((v) => h('span', { class: 'scale-tick', style: `left:${pos(v)}%` }, String(v)))), h('span', { class: 'row-value' }, 'bpm')));
+      h('span', { class: 'scale' }, t.map((v) => h('span', { class: 'scale-tick', style: `left:${pos(v)}%` }, String(v)))), h('span', { class: 'row-value' }, unit)));
 }

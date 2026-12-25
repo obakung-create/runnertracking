@@ -17,11 +17,19 @@ export function daysOf({ from, to }) {
   return out;
 }
 
+/**
+ * RE (Running Efficiency) = ความเร็ว (m/s) ÷ HR เฉลี่ย × 1000 ยิ่งสูงยิ่งดี
+ * วิ่งสั้นกว่า 100 เมตรไม่คิด เพราะมักเป็นการกดบันทึกพลาด
+ */
+export const efficiency = (r) => (r.hr && r.time && r.distance >= 100 ? (r.distance / r.time / r.hr) * 1000 : null);
+
 export function summarize(runs) {
   const sum = (list, f) => list.reduce((t, r) => t + f(r), 0);
   const distance = sum(runs, (r) => r.distance);
   const time = sum(runs, (r) => r.time);
   const withHr = runs.filter((r) => r.hr);
+  const withRe = runs.filter((r) => efficiency(r));
+  const reAll = withRe.map(efficiency);
   const hrTime = sum(withHr, (r) => r.time);
   return {
     count: runs.length,
@@ -32,7 +40,10 @@ export function summarize(runs) {
     hr: hrTime ? sum(withHr, (r) => r.hr * r.time) / hrTime : null,
     hrMin: withHr.length ? Math.min(...withHr.map((r) => r.hr)) : null,
     hrMax: withHr.length ? Math.max(...withHr.map((r) => r.hr)) : null,
-    hrCount: withHr.length,
+    // ระยะรวมต่อจำนวนครั้งที่หัวใจเต้นรวม เท่ากับ pace รวมคู่กับ HR ถ่วงเวลา
+    re: withRe.length ? (sum(withRe, (r) => r.distance) / sum(withRe, (r) => r.hr * r.time)) * 1000 : null,
+    reMin: withRe.length ? Math.min(...reAll) : null,
+    reMax: withRe.length ? Math.max(...reAll) : null,
   };
 }
 

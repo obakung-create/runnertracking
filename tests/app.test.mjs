@@ -8,7 +8,7 @@ import callback from '../netlify/functions/callback.mjs';
 import login from '../netlify/functions/login.mjs';
 import athletes from '../netlify/functions/athletes.mjs';
 import runs from '../netlify/functions/runs.mjs';
-import { summarize, cumulative, rangeOf, daysOf, pace, duration, ticks } from '../public/stats.js';
+import { summarize, cumulative, efficiency, rangeOf, daysOf, pace, duration, ticks } from '../public/stats.js';
 
 const O = 'https://app.test';
 const ID = 46881943;
@@ -144,6 +144,11 @@ test('การคำนวณสรุป', () => {
   assert.equal(pace(s.pace), '5:00');
   assert.equal(s.hr, 150);
   assert.equal(summarize([]).pace, null);
+  assert.equal(summarize([]).re, null);
+  // เซี่ยงไฮ้ 42.195 กม. pace 4:36 HR 171.1 เคยคำนวณไว้ 21.16
+  assert.ok(Math.abs(efficiency({ distance: 42195, time: 42.195 * 276, hr: 171.1 }) - 21.16) < 0.03);
+  assert.equal(efficiency({ distance: 3, time: 20, hr: 80 }), null);
+  assert.equal(s.re.toFixed(3), (15000 / 4000 / 150 * 1000).toFixed(3));
   assert.deepEqual(cumulative(list, daysOf({ from: '2026-12-01', to: '2026-12-05' }), '2026-12-04'), [10, 10, 20, 20]);
   assert.deepEqual(rangeOf('week', '', '2026-12-25'), { from: '2026-12-19', to: '2026-12-25' });
   assert.deepEqual(rangeOf('month', '', '2026-12-25'), { from: '2026-11-26', to: '2026-12-25' });
