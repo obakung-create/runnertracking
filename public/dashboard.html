@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ผลการวิ่ง · Runner Tracking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/">Runner Tracking</a>
+    <nav><a href="/">ลงทะเบียน</a><a href="/dashboard.html" aria-current="page">ผลการวิ่ง</a></nav>
+  </div>
+</header>
+
+<main id="login" class="wrap narrow" hidden>
+  <h1>ผลการวิ่ง</h1>
+  <p class="lead">ใส่รหัสของกลุ่มเพื่อดูข้อมูลนักวิ่ง</p>
+  <form id="login-form" class="panel" novalidate>
+    <div class="field">
+      <label for="passcode">รหัสเข้าดู</label>
+      <input id="passcode" type="password" autocomplete="current-password" aria-describedby="login-error">
+      <p id="login-error" class="error" aria-live="polite"></p>
+    </div>
+    <button class="primary" type="submit">เปิดดูผลการวิ่ง</button>
+  </form>
+  <p class="hint"><a href="?demo">ดูหน้าตัวอย่างด้วยข้อมูลสมมติ</a></p>
+</main>
+
+<main id="app" class="wrap" hidden>
+  <div id="demo-note" class="notice" hidden>ข้อมูลในหน้านี้เป็นข้อมูลสมมติ ไม่ใช่ผลวิ่งจริง</div>
+  <div class="title-row">
+    <h1>ผลการวิ่ง <span id="range" class="range"></span></h1>
+    <button id="refresh" type="button">โหลดใหม่</button>
+  </div>
+  <section class="filters" aria-label="ตัวกรอง">
+    <div class="seg" role="group" aria-label="ช่วงเวลา">
+      <button type="button" data-period="week">1 สัปดาห์</button>
+      <button type="button" data-period="month">1 เดือน</button>
+      <button type="button" data-period="calendar">เดือนปฏิทิน</button>
+    </div>
+    <div id="month-pick" class="month" hidden>
+      <button type="button" id="prev" aria-label="เดือนก่อนหน้า">‹</button>
+      <select id="month" aria-label="เลือกเดือน"></select>
+      <button type="button" id="next" aria-label="เดือนถัดไป">›</button>
+    </div>
+    <div id="chips" class="chips" role="group" aria-label="เลือกนักวิ่ง"></div>
+  </section>
+  <p id="status" class="status" aria-live="polite"></p>
+  <div id="content"></div>
+</main>
+<footer class="wrap">Powered by Strava</footer>
+<script type="module" src="dashboard.js"></script>
+</body>
+</html>

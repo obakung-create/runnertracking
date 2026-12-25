@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ลงทะเบียนนักวิ่ง · Runner Tracking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/">Runner Tracking</a>
+    <nav><a href="/" aria-current="page">ลงทะเบียน</a><a href="/dashboard.html">ผลการวิ่ง</a></nav>
+  </div>
+</header>
+<main class="wrap narrow">
+  <h1>ลงทะเบียนนักวิ่ง</h1>
+  <p class="lead">กรอกลิงก์กับชื่อเล่น แล้วกดอนุญาตใน Strava ครั้งเดียว หลังจากนั้นผลวิ่งจะขึ้นเอง</p>
+  <div id="result" class="notice" role="status" hidden></div>
+  <form id="form" class="panel" novalidate>
+    <div class="field">
+      <label for="link">ลิงก์โปรไฟล์ Strava</label>
+      <input id="link" type="url" inputmode="url" autocomplete="off" placeholder="https://strava.app.link/…" aria-describedby="link-hint link-error">
+      <p id="link-hint" class="hint">ในแอป Strava เปิดโปรไฟล์ของตัวเอง กดแชร์ แล้วคัดลอกลิงก์</p>
+      <p id="link-error" class="error" aria-live="polite"></p>
+    </div>
+    <div class="field">
+      <label for="nickname">ชื่อเล่น</label>
+      <input id="nickname" type="text" maxlength="30" autocomplete="nickname" placeholder="เช่น ฮุย" aria-describedby="nickname-error">
+      <p id="nickname-error" class="error" aria-live="polite"></p>
+    </div>
+    <div class="field">
+      <label class="check"><input id="consent" type="checkbox" aria-describedby="consent-error">
+        <span>ยินยอมให้แสดงชื่อเล่น ระยะทาง เวลา pace และ HR ของฉัน แก่คนในกลุ่มที่มีรหัสเข้าดู</span></label>
+      <p id="consent-error" class="error" aria-live="polite"></p>
+    </div>
+    <button id="submit" class="primary" type="submit">เชื่อมต่อกับ Strava</button>
+    <p id="form-error" class="error" aria-live="polite"></p>
+  </form>
+  <p class="hint">ระบบไม่เห็นรหัสผ่าน Strava และไม่อ่านกิจกรรมที่ตั้งเป็น “เฉพาะคุณ” เลิกให้ข้อมูลได้ทุกเมื่อที่ <a href="https://www.strava.com/settings/apps" rel="noopener">Strava → แอปของฉัน</a></p>
+</main>
+<footer class="wrap narrow">Powered by Strava</footer>
+<script type="module" src="register.js"></script>
+</body>
+</html>
