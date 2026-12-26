@@ -147,7 +147,7 @@ function render(range) {
     withRe.length && panel('แนวโน้ม RE', `${{ day: 'รายวัน', week: 'เฉลี่ยรายสัปดาห์', month: 'เฉลี่ยรายเดือน' }[trend.unit]} เส้นขึ้นแปลว่าวิ่งได้เร็วขึ้นที่ HR เท่าเดิม`, legend(withRe), reHost),
     ok.length && h('div', { class: 'pair' },
       panel('ระยะสะสมรวม (กม.)', null, barRows(ranked.map((p) => ({ name: p.name, slot: p.slot, value: p.distance, label: km(p.distance) })))),
-      panel('HR เฉลี่ย (bpm)', 'จุดคือค่าเฉลี่ย แถบคือครั้งที่ต่ำสุดถึงสูงสุด', rangeRows(ranked.map((p) => ({ name: p.name, slot: p.slot, avg: p.hr, min: p.hrMin, max: p.hrMax })), { unit: 'bpm' })),
+      panel('HR เฉลี่ย (bpm)', 'จุดคือค่าเฉลี่ย ต่ำสุดและสูงสุดคือ HR เฉลี่ยของแต่ละครั้งที่วิ่ง', rangeRows(ranked.map((p) => ({ name: p.name, slot: p.slot, avg: p.hr, min: p.hrMin, max: p.hrMax })), { unit: 'bpm', showRange: true })),
       panel('RE ประสิทธิภาพการวิ่ง', 'ความเร็ว (m/s) ÷ HR × 1000 ยิ่งสูงยิ่งดี', rangeRows([...ranked].sort((a, b) => (b.re ?? 0) - (a.re ?? 0)).map((p) => ({ name: p.name, slot: p.slot, avg: p.re, min: p.reMin, max: p.reMax })), { unit: 'RE', digits: 2, pad: 0.5 }))),
     ok.length && runList(ok, many),
     !demo && !many && people[0] && h('p', { class: 'hint end' }, h('button', { type: 'button', class: 'link danger', onclick: () => askRemove(people[0]) }, `ลบ ${people[0].name} ออกจากระบบ`)),

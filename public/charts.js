@@ -110,7 +110,7 @@ export function barRows(rows) {
 }
 
 /** แถบคือช่วงต่ำสุด–สูงสุดของแต่ละครั้ง จุดคือค่าเฉลี่ย; row: { name, slot, avg, min, max } */
-export function rangeRows(rows, { unit, digits = 0, pad = 3 }) {
+export function rangeRows(rows, { unit, digits = 0, pad = 3, showRange = false }) {
   const has = rows.filter((r) => r.avg);
   if (!has.length) return h('p', { class: 'empty' }, 'ไม่มีข้อมูล HR ในช่วงนี้');
   const t = ticks(Math.max(0, Math.min(...has.map((r) => r.min)) - pad), Math.max(...has.map((r) => r.max)) + pad, 4);
@@ -122,7 +122,8 @@ export function rangeRows(rows, { unit, digits = 0, pad = 3 }) {
       h('span', { class: 'scale' }, t.map((v) => h('i', { style: `left:${pos(v)}%` })),
         r.avg && [h('span', { class: 'hr-range', style: `left:${pos(r.min)}%;width:${pos(r.max) - pos(r.min)}%;background:var(--series-${r.slot})` }),
           h('span', { class: 'hr-dot', style: `left:${pos(r.avg)}%;background:var(--series-${r.slot})` })]),
-      h('span', { class: 'row-value' }, r.avg ? f(r.avg) : 'ไม่มี'))),
+      h('span', { class: 'row-value' }, r.avg ? f(r.avg) : 'ไม่มี'),
+      showRange && r.avg && h('span', { class: 'row-range' }, 'ต่ำสุด ', h('b', {}, f(r.min)), ' · สูงสุด ', h('b', {}, f(r.max))))),
     h('div', { class: 'row scale-row', 'aria-hidden': 'true' }, h('span', { class: 'row-name' }),
       h('span', { class: 'scale' }, t.map((v) => h('span', { class: 'scale-tick', style: `left:${pos(v)}%` }, String(v)))), h('span', { class: 'row-value' }, unit)));
 }

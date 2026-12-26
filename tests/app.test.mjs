@@ -154,6 +154,7 @@ test('การคำนวณสรุป', () => {
   assert.equal(s.distance, 20000);
   assert.equal(pace(s.pace), '5:00');
   assert.equal(s.hr, 150);
+  assert.equal(summarize([...list, { start: '2026-12-04T05:00', distance: 0, time: 95, hr: 80 }]).hrMin, 140);
   assert.equal(summarize([]).pace, null);
   assert.equal(summarize([]).re, null);
   // เซี่ยงไฮ้ 42.195 กม. pace 4:36 HR 171.1 เคยคำนวณไว้ 21.16

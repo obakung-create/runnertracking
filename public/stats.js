@@ -37,7 +37,7 @@ export function summarize(runs) {
   const sum = (list, f) => list.reduce((t, r) => t + f(r), 0);
   const distance = sum(runs, (r) => r.distance);
   const time = sum(runs, (r) => r.time);
-  const withHr = runs.filter((r) => r.hr);
+  const withHr = runs.filter((r) => r.hr && r.distance >= 100); // ไม่เอาการกดบันทึกพลาด
   const withRe = runs.filter((r) => efficiency(r));
   const reAll = withRe.map(efficiency);
   const hrTime = sum(withHr, (r) => r.time);
