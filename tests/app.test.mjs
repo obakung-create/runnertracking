@@ -132,6 +132,18 @@ test('นักกีฬายกเลิกสิทธิ์: ลบ token �
   assert.equal(store.m.has(`cache/${ID}/2026-01`), false);
 });
 
+test('แก้ชื่อเล่น: ต้องมีรหัส และไม่กระทบการเชื่อมต่อ', async () => {
+  mockStrava();
+  await join();
+  const patch = (nickname, cookie) => athletes(new Request(`${O}/api/athletes?id=${ID}`, { method: 'PATCH', headers: cookie ? { cookie } : {}, body: JSON.stringify({ nickname }) }));
+  const c = await session();
+  assert.equal((await patch('ใหม่')).status, 401);
+  assert.equal((await patch('  ', c)).status, 400);
+  assert.equal((await patch(' ใหม่ ', c)).status, 200);
+  const a = JSON.parse(store.m.get(`athlete/${ID}`));
+  assert.deepEqual([a.nickname, a.refreshToken], ['ใหม่', 'r1']);
+});
+
 test('ลบนักกีฬา และล้างข้อมูลเก่า', async () => {
   const s = mockStrava();
   await join();

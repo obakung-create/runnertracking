@@ -128,7 +128,7 @@ th:first-child, .runs td.date, .runs td.who, .runs td.act { text-align: left; pa
 
 dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); max-width: 420px; padding: 22px; }
 dialog::backdrop { background: rgba(0,0,0,.5); }
-.actions { display: flex; justify-content: flex-end; gap: 10px; }
+.actions { margin-top: 16px; display: flex; justify-content: flex-end; gap: 10px; }
 
 @media (max-width: 720px) {
   .wrap { padding-inline: 16px; }

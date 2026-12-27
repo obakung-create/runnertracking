@@ -150,7 +150,7 @@ function render(range) {
       panel('HR เฉลี่ย (bpm)', 'จุดคือค่าเฉลี่ย ต่ำสุดและสูงสุดคือ HR เฉลี่ยของแต่ละครั้งที่วิ่ง', rangeRows(ranked.map((p) => ({ name: p.name, slot: p.slot, avg: p.hr, min: p.hrMin, max: p.hrMax })), { unit: 'bpm', showRange: true })),
       panel('RE ประสิทธิภาพการวิ่ง', 'ความเร็ว (m/s) ÷ HR × 1000 ยิ่งสูงยิ่งดี', rangeRows([...ranked].sort((a, b) => (b.re ?? 0) - (a.re ?? 0)).map((p) => ({ name: p.name, slot: p.slot, avg: p.re, min: p.reMin, max: p.reMax })), { unit: 'RE', digits: 2, pad: 0.5 }))),
     ok.length && runList(ok, many),
-    !demo && !many && people[0] && h('p', { class: 'hint end' }, h('button', { type: 'button', class: 'link danger', onclick: () => askRemove(people[0]) }, `ลบ ${people[0].name} ออกจากระบบ`)),
+    !demo && !many && people[0] && h('p', { class: 'hint end' }, h('button', { type: 'button', class: 'link', onclick: () => askRename(people[0]) }, 'แก้ไขชื่อเล่น'), h('button', { type: 'button', class: 'link danger', onclick: () => askRemove(people[0]) }, `ลบ ${people[0].name} ออกจากระบบ`)),
   ].filter(Boolean));
 
   const series = ranked.map((p) => ({ name: p.name, slot: p.slot, values: cumulative(p.runs, days, today()) }));
@@ -191,6 +191,29 @@ function runList(people, many) {
   return panel(`การวิ่งแต่ละครั้ง (${runs.length})`, null, h('table', { class: 'runs' },
     h('thead', {}, h('tr', {}, ['วันที่', many && 'นักวิ่ง', 'กิจกรรม', 'ระยะ (กม.)', 'เวลา', 'Pace (/กม.)', 'HR', 'RE'].filter(Boolean).map((t) => h('th', { scope: 'col' }, t)))),
     body), more);
+}
+
+function askRename(p) {
+  const input = h('input', { id: 'rename', type: 'text', maxlength: '30', value: p.name, 'aria-describedby': 'rename-error' });
+  const error = h('p', { id: 'rename-error', class: 'error', 'aria-live': 'polite' });
+  const dialog = h('dialog', { onclose: () => dialog.remove() },
+    h('form', { onsubmit: async (e) => {
+      e.preventDefault();
+      error.textContent = '';
+      try {
+        const { nickname } = await api(`/api/athletes?id=${p.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nickname: input.value }) });
+        state.athletes.find((a) => a.id === p.id).nickname = nickname;
+        dialog.close();
+        reload();
+      } catch (err) { error.textContent = err.message; }
+    } },
+    h('label', { for: 'rename' }, h('h2', {}, 'ชื่อเล่น')), input, error,
+    h('div', { class: 'actions' },
+      h('button', { type: 'button', onclick: () => dialog.close() }, 'ยกเลิก'),
+      h('button', { type: 'submit', class: 'primary' }, 'บันทึก'))));
+  document.body.append(dialog);
+  dialog.showModal();
+  input.select();
 }
 
 function askRemove(p) {
