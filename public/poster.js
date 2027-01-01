@@ -28,8 +28,8 @@ export async function drawPoster({ title, subtitle, rows }) {
   ctx.fillRect(0, 0, W, H);
   // เส้นลู่วิ่งโค้งมุมขวาบน
   ctx.strokeStyle = 'rgba(255,255,255,.75)';
-  ctx.lineWidth = 10;
-  for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(W - 20, -30, 130 + i * 46, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.lineWidth = 8;
+  for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(W - 10, -20, 60 + i * 30, 0, Math.PI * 2); ctx.stroke(); }
 
   const X = 64;
   ctx.textBaseline = 'alphabetic';
@@ -44,7 +44,7 @@ export async function drawPoster({ title, subtitle, rows }) {
   const gap = 14;
   const rh = Math.min(168, (bottom - top - gap * (rows.length - 1)) / rows.length);
   const w = W - X * 2;
-  const k = rh / 132; // ย่อตามจำนวนคน
+  const k = Math.min(1, rh / 132); // ย่อตามจำนวนคน
   const max = Math.max(1, ...rows.map((r) => r.distance));
   rows.forEach((r, i) => {
     const y = top + i * (rh + gap);
