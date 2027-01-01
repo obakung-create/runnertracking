@@ -1,19 +1,10 @@
 :root {
-  color-scheme: light dark;
-  --page: #eef2f1; --surface: #ffffff; --ink: #16211f; --ink-2: #55635f; --line: #d8dfdc; --grid: #e7ebe9; --field: #8a9793;
-  --track: #0d4f47; --on-track: #ffffff; --lane: rgba(255,255,255,.28);
-  --good: #0a6b3d; --good-bg: #e0f3e8; --bad: #a92b22; --bad-bg: #fbe8e6; --note-bg: #fff1cf; --note: #6b4a00;
+  color-scheme: light;
+  --page: #eff9ff; --surface: #ffffff; --ink: #10243f; --ink-2: #4b6079; --line: #cfe4f2; --grid: #e6f0f7; --field: #7d95ab;
+  --sun: #ffd21f; --lane: rgba(255,255,255,.9); --track: #0a5fd1;
+  --good: #0a6b3d; --good-bg: #d9f7e5; --bad: #b32b17; --bad-bg: #ffe6df; --note-bg: #fff3c4; --note: #634700;
   --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
   --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #101514; --surface: #191919; --ink: #edf1f0; --ink-2: #a3aeab; --line: #333a38; --grid: #2a302e; --field: #6f7b77;
-    --track: #0d4f47; --lane: rgba(255,255,255,.2);
-    --good: #7fd6a4; --good-bg: #12301f; --bad: #ff9d94; --bad-bg: #3a1a17; --note-bg: #3a2e10; --note: #f3d58a;
-    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
-    --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
-  }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -23,13 +14,13 @@ body { margin: 0; background: var(--page); color: var(--ink); font: 400 16px/1.6
 a { color: inherit; text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid var(--series-1); outline-offset: 2px; }
 
-.top { background: var(--track); color: var(--on-track); border-bottom: 6px double var(--lane); }
+.top { background: var(--sun); color: var(--ink); border-bottom: 6px double var(--lane); }
 .top .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; padding-block: 12px; }
 .brand { font-weight: 700; text-decoration: none; font-size: 18px; }
 nav { display: flex; gap: 20px; }
 nav a { text-decoration: none; padding: 6px 0; border-bottom: 2px solid transparent; }
 nav a[aria-current] { border-color: currentColor; font-weight: 600; }
-.top :focus-visible { outline-color: #fff; }
+.top :focus-visible { outline-color: var(--ink); }
 
 main { padding-block: 28px 20px; }
 h1 { font-size: 30px; line-height: 1.3; margin: 0; font-weight: 700; }
@@ -130,10 +121,25 @@ dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--s
 dialog::backdrop { background: rgba(0,0,0,.5); }
 .actions { margin-top: 16px; display: flex; justify-content: flex-end; gap: 10px; }
 
+.board-wrap { max-width: 760px; }
+.board-lead { margin: 2px 0 0; }
+.board { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; }
+.place { position: relative; overflow: hidden; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 72px; padding: 10px 20px 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.place > :not(.fill) { position: relative; }
+.fill { position: absolute; inset: 0 auto 0 0; background: #e3f4ff; }
+.first .fill { background: #a9dcff; } .last .fill { background: #ffd3c7; }
+.rank { text-align: center; font-size: 28px; font-weight: 700; }
+.place .who { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.who-name { font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.tag { background: var(--track); color: #fff; font-weight: 700; font-size: 15px; border-radius: 999px; padding: 2px 12px; white-space: nowrap; }
+.last .tag { background: #c8321a; }
+.dist { font-size: 26px; font-weight: 700; white-space: nowrap; } .dist small { font-size: 15px; font-weight: 400; }
+
 @media (max-width: 720px) {
   .wrap { padding-inline: 16px; }
   h1 { font-size: 26px; } .range { display: block; margin: 0; font-size: 17px; }
   .panel { padding: 16px; }
+  nav { gap: 16px; } .place { padding-right: 14px; gap: 8px; } .dist { font-size: 22px; }
   .seg { width: 100%; display: grid; grid-template-columns: repeat(6, 1fr); } .seg button { grid-column: span 2; padding-inline: 6px; } .seg button:nth-child(n + 4) { grid-column: span 3; }
   .month { width: 100%; } .month select { flex: 1; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -5,7 +5,7 @@ const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s ?? '') && !Number.isNaN(Date.
 
 export default handle(async (req) => {
   const q = new URL(req.url).searchParams;
-  const ids = [...new Set((q.get('ids') ?? '').split(',').filter((s) => /^\d+$/.test(s)))].slice(0, 8);
+  const ids = [...new Set((q.get('ids') ?? '').split(',').filter((s) => /^\d+$/.test(s)))].slice(0, 10);
   const from = q.get('from');
   const to = q.get('to');
   if (!ids.length || !isDate(from) || !isDate(to) || from > to || Date.parse(to) - Date.parse(from) > 366 * 86400_000) {

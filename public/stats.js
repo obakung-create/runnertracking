@@ -103,3 +103,10 @@ export function ticks(min, max, n = 4) {
   const out = [];
   for (let v = Math.floor(min / step) * step; ; v += step) { out.push(Number(v.toFixed(6))); if (v >= max) return out; }
 }
+
+/** จัดอันดับระยะสะสมมากไปน้อย คนแรกและคนสุดท้ายมีป้าย */
+export function rank(people) {
+  const sorted = [...people].sort((a, b) => b.distance - a.distance);
+  return sorted.map((p, i) => ({ ...p, rank: i + 1,
+    tag: i === 0 ? 'ตี๋น้อย 30%' : i === sorted.length - 1 ? 'ตี๋น้อย 70%' : null }));
+}

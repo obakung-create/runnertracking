@@ -8,7 +8,7 @@ import callback from '../netlify/functions/callback.mjs';
 import login from '../netlify/functions/login.mjs';
 import athletes from '../netlify/functions/athletes.mjs';
 import runs from '../netlify/functions/runs.mjs';
-import { summarize, cumulative, efficiency, buckets, reTrend, rangeOf, daysOf, pace, duration, ticks } from '../public/stats.js';
+import { summarize, cumulative, efficiency, rank, buckets, reTrend, rangeOf, daysOf, pace, duration, ticks } from '../public/stats.js';
 
 const O = 'https://app.test';
 const ID = 46881943;
@@ -154,6 +154,12 @@ test('ลบนักกีฬา และล้างข้อมูลเก�
   store.m.set('cache/1/new', JSON.stringify({ fetchedAt: Date.now() }));
   await purgeCache(1000);
   assert.deepEqual([...store.m.keys()], ['cache/1/new']);
+});
+
+test('อันดับ: มากไปน้อย คนแรกและคนสุดท้ายมีป้าย', () => {
+  const r = rank([{ name: 'ก', distance: 5 }, { name: 'ข', distance: 9 }, { name: 'ค', distance: 1 }]);
+  assert.deepEqual(r.map((x) => [x.rank, x.name, x.tag]), [[1, 'ข', 'ตี๋น้อย 30%'], [2, 'ก', null], [3, 'ค', 'ตี๋น้อย 70%']]);
+  assert.equal(rank([{ name: 'ก', distance: 5 }])[0].tag, 'ตี๋น้อย 30%');
 });
 
 test('การคำนวณสรุป', () => {

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>2027 Leader Board · Runner Tracking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Runner Tracking">
+<meta name="theme-color" content="#ffd21f">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/">Runner Tracking</a>
+    <nav><a href="/">ลงทะเบียน</a><a href="/dashboard.html">ผลการวิ่ง</a><a href="/leaderboard.html" aria-current="page">Leader Board</a></nav>
+  </div>
+</header>
+
+<main id="login" class="wrap narrow" hidden>
+  <h1>2027 Leader Board</h1>
+  <p class="lead">ใส่รหัสของกลุ่มเพื่อดูอันดับ</p>
+  <form id="login-form" class="panel" novalidate>
+    <div class="field">
+      <label for="passcode">รหัสเข้าดู</label>
+      <input id="passcode" type="password" autocomplete="current-password" aria-describedby="login-error">
+      <p id="login-error" class="error" aria-live="polite"></p>
+    </div>
+    <button class="primary" type="submit">เปิดดูอันดับ</button>
+  </form>
+  <p class="hint"><a href="?demo">ดูหน้าตัวอย่างด้วยข้อมูลสมมติ</a></p>
+</main>
+
+<main id="app" class="wrap board-wrap" hidden>
+  <div id="demo-note" class="notice" hidden>ข้อมูลในหน้านี้เป็นข้อมูลสมมติ ไม่ใช่ผลวิ่งจริง</div>
+  <div class="title-row">
+    <div><h1>2027 Leader Board</h1><p id="asof" class="lead board-lead"></p></div>
+    <button id="save" class="primary" type="button" disabled>Save photo</button>
+  </div>
+  <p id="status" class="status" aria-live="polite"></p>
+  <ol id="board" class="board"></ol>
+</main>
+<footer class="wrap board-wrap">Powered by Strava</footer>
+<script type="module" src="leaderboard.js"></script>
+</body>
+</html>

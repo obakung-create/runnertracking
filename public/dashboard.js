@@ -1,6 +1,7 @@
 import { iso, rangeOf, PERIODS, daysOf, summarize, efficiency, cumulative, buckets, reTrend, km, pace, duration, shortDate, longDate, monthName, parse } from './stats.js';
 import { h, swatch, lineChart, barRows, rangeRows } from './charts.js';
 import { demoAthletes, demoRuns } from './demo.js';
+import { NeedLogin, api, showLogin, bindLogin } from './api.js';
 
 const $ = (id) => document.getElementById(id);
 const demo = new URLSearchParams(location.search).has('demo');
@@ -14,14 +15,6 @@ const loadPrefs = () => { try { return JSON.parse(localStorage.getItem(PREF)) ??
 const savePrefs = () => { try { localStorage.setItem(PREF, JSON.stringify({ ids: [...state.selected.keys()], seen: state.athletes.map((a) => a.id), period: state.period })); } catch { /* โหมดส่วนตัว */ } };
 
 // ---------- ข้อมูล ----------
-class NeedLogin extends Error {}
-async function api(path, options) {
-  const res = await fetch(path, options);
-  const data = await res.json().catch(() => ({}));
-  if (res.status === 401) throw new NeedLogin(data.error);
-  if (!res.ok) throw new Error(data.error ?? 'โหลดข้อมูลไม่สำเร็จ');
-  return data;
-}
 async function fetchRuns(ids, { from, to }, fresh) {
   if (demo) return ids.map((id) => ({ id, runs: demoRuns(id, from, to) }));
   return (await api(`/api/runs?ids=${ids}&from=${from}&to=${to}${fresh ? '&fresh=1' : ''}`)).results;
@@ -231,8 +224,6 @@ function askRemove(p) {
 }
 
 // ---------- เริ่มต้น ----------
-function showLogin() { $('app').hidden = true; $('login').hidden = false; $('passcode').focus(); }
-
 async function start() {
   try {
     state.athletes = demo ? demoAthletes() : (await api('/api/athletes')).athletes;
@@ -265,14 +256,6 @@ $('next').addEventListener('click', () => shift(-1));
 $('pick-value').addEventListener('change', () => shift(0));
 document.querySelectorAll('[data-period]').forEach((b) => b.addEventListener('click', () => { state.period = b.dataset.period; reload(); }));
 $('refresh').addEventListener('click', () => reload(true));
-$('login-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  $('login-error').textContent = '';
-  try {
-    await api('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ passcode: $('passcode').value }) });
-    $('passcode').value = '';
-    await start();
-  } catch (err) { $('login-error').textContent = err.message || 'เข้าไม่ได้ ลองใหม่อีกครั้ง'; }
-});
+bindLogin(start);
 $('demo-note').hidden = !demo;
 start();
